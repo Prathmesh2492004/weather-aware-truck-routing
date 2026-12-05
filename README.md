@@ -2,10 +2,6 @@
 
 A React + Django app that helps a truck driver pick the safest route between two places. It compares up to three routes by the forecast weather **at the time the truck will actually reach each part of the road**, factors in the load weight, and recommends one.
 
-- **Live app:** _add Vercel URL_
-- **API:** _add Render URL_ (`/api/health/`)
-- **Walkthrough:** _add Loom link_
-
 ![screenshot](docs/screenshot.jpg)
 
 ## What it does
