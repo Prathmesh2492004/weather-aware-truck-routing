@@ -128,3 +128,11 @@ class PlanApiTest(SimpleTestCase):
         self.assertEqual(len(data["layers"]["risk"]), 49)
         self.assertEqual(len(data["layers"]["risk"][0]), len(data["cells"]))
         self.assertIn(3, data["layers"]["risk"][0])  # severe cells north of the line
+
+
+class IndexTest(SimpleTestCase):
+    def test_root_lists_the_endpoints(self):
+        for url in ("/", "/api/"):
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, 200)
+            self.assertIn("plan", res.json()["endpoints"])

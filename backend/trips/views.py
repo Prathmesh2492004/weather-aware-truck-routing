@@ -17,6 +17,21 @@ UPSTREAM_ERRORS = (RoutingError, WeatherError, geocoding.GeocodingError)
 
 
 @api_view(["GET"])
+def index(request):
+    base = request.build_absolute_uri("/api/")
+    return Response({
+        "name": "Weather-Aware Truck Routing API",
+        "endpoints": {
+            "health": {"method": "GET", "url": f"{base}health/"},
+            "geocode": {"method": "GET", "url": f"{base}geocode/?q=denver"},
+            "plan": {"method": "POST", "url": f"{base}trips/plan/"},
+            "heatmap": {"method": "POST", "url": f"{base}trips/heatmap/"},
+        },
+        "docs": "https://github.com/Prathmesh2492004/weather-aware-truck-routing#api",
+    })
+
+
+@api_view(["GET"])
 def health(request):
     return Response({"ok": True})
 
