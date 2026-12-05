@@ -1,8 +1,9 @@
 """Hourly forecasts from Open-Meteo (free, no key, many locations per call).
 
-Locations are snapped to a ~3 mile grid before fetching. The forecast models
-behind Open-Meteo are 3-11 km anyway, and snapping lets the three routes
-share lookups wherever they overlap.
+Locations are snapped to a grid before fetching, so the three routes share
+lookups wherever they overlap. The grid starts at ~3 miles (close to the
+forecast models' own resolution) and is coarsened for long trips so a single
+request stays inside Open-Meteo's free limit of 600 locations per minute.
 """
 import logging
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +16,7 @@ from django.core.cache import cache
 
 log = logging.getLogger(__name__)
 
-SNAP_DEG = 0.05
+SNAP_STEPS_DEG = (0.05, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5)
 BATCH_SIZE = 80
 CACHE_SECONDS = 30 * 60
 HOURLY_FIELDS = ("wind_speed_10m", "wind_gusts_10m", "rain", "showers", "snowfall", "weather_code")
@@ -37,9 +38,16 @@ class Hour:
         return max(self.wind_mph, self.gust_mph) if basis == "gust" else self.wind_mph
 
 
-def snap(point):
+def snap(point, step):
     lat, lon = point
-    return (round(round(lat / SNAP_DEG) * SNAP_DEG, 4), round(round(lon / SNAP_DEG) * SNAP_DEG, 4))
+    return (round(round(lat / step) * step, 4), round(round(lon / step) * step, 4))
+
+
+def choose_step(points, max_locations):
+    for step in SNAP_STEPS_DEG:
+        if len({snap(p, step) for p in points}) <= max_locations:
+            return step
+    return SNAP_STEPS_DEG[-1]
 
 
 def floor_hour(dt):
@@ -49,12 +57,17 @@ def floor_hour(dt):
 class Forecast:
     """Hourly series for a set of snapped locations over a fixed UTC window."""
 
-    def __init__(self, start, series):
+    def __init__(self, start, step, series):
         self.start = start
+        self.step = step
         self._series = series  # {snapped point: [Hour, ...]}
 
+    @property
+    def grid_miles(self):
+        return round(self.step * 69)
+
     def at(self, point, when):
-        hours = self._series.get(snap(point))
+        hours = self._series.get(snap(point, self.step))
         if not hours:
             return None
         idx = round((when - self.start).total_seconds() / 3600)
@@ -63,15 +76,16 @@ class Forecast:
         return None
 
     def series(self, point):
-        return self._series.get(snap(point)) or []
+        return self._series.get(snap(point, self.step)) or []
 
 
-def fetch_forecast(points, start, end):
+def fetch_forecast(points, start, end, max_locations=250):
     """Hourly data for every point from `start` to `end` (UTC, inclusive)."""
     start, end = floor_hour(start), floor_hour(end)
     window = f"{start:%Y-%m-%dT%H:%M}/{end:%Y-%m-%dT%H:%M}"
 
-    wanted = sorted({snap(p) for p in points})
+    step = choose_step(points, max_locations)
+    wanted = sorted({snap(p, step) for p in points})
     series, missing = {}, []
     for p in wanted:
         hit = cache.get(_cache_key(p, window))
@@ -88,7 +102,7 @@ def fetch_forecast(points, start, end):
                     series[p] = hours
                     cache.set(_cache_key(p, window), hours, CACHE_SECONDS)
 
-    return Forecast(start, series)
+    return Forecast(start, step, series)
 
 
 def _cache_key(p, window):
@@ -106,6 +120,8 @@ def _fetch_batch(batch, start, end):
         "start_hour": f"{start:%Y-%m-%dT%H:%M}",
         "end_hour": f"{end:%Y-%m-%dT%H:%M}",
     }
+    if settings.OPEN_METEO_API_KEY:
+        params["apikey"] = settings.OPEN_METEO_API_KEY
     try:
         resp = requests.get(
             settings.OPEN_METEO_URL,
@@ -120,6 +136,8 @@ def _fetch_batch(batch, start, end):
     if resp.status_code != 200 or (isinstance(data, dict) and data.get("error")):
         reason = data.get("reason") if isinstance(data, dict) else None
         log.warning("open-meteo error %s: %s", resp.status_code, reason)
+        if resp.status_code == 429:
+            raise WeatherError("The free weather API is rate limited right now. Please try again in a minute.")
         raise WeatherError(reason or "Weather data is unavailable right now.")
 
     locations = data if isinstance(data, list) else [data]

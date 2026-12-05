@@ -108,6 +108,7 @@ def plan_trip(origin, destination, departure, load_lb, interval_miles, rest_brea
         "interval_miles": interval_miles,
         "rest_breaks": rest_breaks,
         "wind_basis": wind_basis,
+        "weather_grid_miles": forecast.grid_miles,
         "recommended": ROUTE_IDS[best],
         "reason": reason,
         "routes": sorted(routes, key=lambda r: r["rank"]),

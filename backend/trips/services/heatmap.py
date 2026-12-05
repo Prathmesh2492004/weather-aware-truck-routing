@@ -15,7 +15,7 @@ from .weather import fetch_forecast, floor_hour
 
 HOURS = 48
 BUFFER_MILES = 40
-MAX_CELLS = 320
+MAX_CELLS = 220
 MIN_SPACING_MI = 6
 
 
@@ -99,7 +99,7 @@ def _grid(paths, proj, mid_lat, lats, lons, spacing, buffer_miles):
 def build_heatmap(paths, departure, load_lb):
     grid = build_grid(paths)
     start = floor_hour(departure)
-    forecast = fetch_forecast(grid["centers"], start, start + timedelta(hours=HOURS))
+    forecast = fetch_forecast(grid["centers"], start, start + timedelta(hours=HOURS), max_locations=MAX_CELLS)
     basis = settings.WIND_BASIS
 
     layers = {"risk": [], "wind": [], "rain": [], "snow": []}

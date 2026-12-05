@@ -69,6 +69,8 @@ LOGGING = {
 # --- external services (all free, no keys) ---
 OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
 OPEN_METEO_URL = os.environ.get("OPEN_METEO_URL", "https://api.open-meteo.com/v1/forecast")
+# Optional: a paid Open-Meteo key (use with https://customer-api.open-meteo.com/v1/forecast)
+OPEN_METEO_API_KEY = os.environ.get("OPEN_METEO_API_KEY", "")
 PHOTON_URL = os.environ.get("PHOTON_URL", "https://photon.komoot.io/api/")
 HTTP_USER_AGENT = "weather-aware-truck-routing/1.0"
 

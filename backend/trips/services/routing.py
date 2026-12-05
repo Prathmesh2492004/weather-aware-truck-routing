@@ -5,6 +5,7 @@ extra candidates are made by forcing the route through a point offset to the
 side of the straight line, and kept only if they are genuinely different.
 """
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import requests
@@ -47,17 +48,15 @@ def get_route_options(origin, destination, wanted=3):
     if not options:
         raise RoutingError("No drivable route was found between these places.")
 
-    for via in _via_candidates(origin, destination):
+    # Left and right detours are requested together; the wider pair only if still short.
+    for pair in _via_candidates(origin, destination):
         if len(options) >= wanted:
             break
-        try:
-            found = _request([origin, via, destination], alternatives=0)
-        except RoutingError as exc:
-            log.info("via route failed: %s", exc)
-            continue
-        if found and _is_distinct(found[0], options):
-            found[0].source = "osrm-via"
-            options.append(found[0])
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda via: _try_via(origin, via, destination), pair))
+        for found in results:
+            if found and len(options) < wanted and _is_distinct(found, options):
+                options.append(found)
 
     options.sort(key=lambda r: r.duration_hours)
     cache.set(key, options, 60 * 60)
@@ -65,14 +64,25 @@ def get_route_options(origin, destination, wanted=3):
 
 
 def _via_candidates(origin, destination):
-    """Points to the left and right of the straight line, nearer ones first."""
+    """Pairs of points to the left and right of the straight line, nearer pair first."""
     straight = geo.haversine_miles(origin, destination)
     bearing = geo.initial_bearing(origin, destination)
     mid = ((origin[0] + destination[0]) / 2, (origin[1] + destination[1]) / 2)
     for fraction in (0.15, 0.28):
         offset = min(max(straight * fraction, 8), 220)
-        for side in (90, -90):
-            yield geo.destination_point(mid, bearing + side, offset)
+        yield [geo.destination_point(mid, bearing + side, offset) for side in (90, -90)]
+
+
+def _try_via(origin, via, destination):
+    try:
+        found = _request([origin, via, destination], alternatives=0)
+    except RoutingError as exc:
+        log.info("via route failed: %s", exc)
+        return None
+    if not found:
+        return None
+    found[0].source = "osrm-via"
+    return found[0]
 
 
 def _is_distinct(candidate, existing):
