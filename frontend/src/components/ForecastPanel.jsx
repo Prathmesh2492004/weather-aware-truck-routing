@@ -38,7 +38,7 @@ export default function ForecastPanel({
   if (!heat) {
     return (
       <div className="forecast-panel">
-        <span className="muted">{error || (loading ? 'Loading corridor forecast…' : '')}</span>
+        <span className="muted">{error || (loading ? 'Loading corridor forecast...' : '')}</span>
       </div>
     );
   }

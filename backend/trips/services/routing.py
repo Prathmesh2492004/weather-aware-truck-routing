@@ -113,7 +113,7 @@ def _request(points, alternatives):
     }
     if len(points) > 2:
         # Allow a U-turn at the via point so any dead-end spur is an exact
-        # out-and-back that _remove_spurs can cut off.
+        # out-and-back that _remove_spur can cut off.
         params["continue_straight"] = "false"
     try:
         resp = requests.get(

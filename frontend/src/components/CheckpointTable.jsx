@@ -28,10 +28,10 @@ function CheckpointTable({ route, windBasis, onFocus }) {
                   <td>{Math.round(cp.mile)}</td>
                   <td>{formatShortTime(cp.eta)}</td>
                   <td>
-                    {cp.wind_mph == null ? '–' : `${Math.round(cp.wind_mph)}/${Math.round(cp.gust_mph)}`}
+                    {cp.wind_mph == null ? '-' : `${Math.round(cp.wind_mph)}/${Math.round(cp.gust_mph)}`}
                   </td>
-                  <td>{cp.rain_in_hr == null ? '–' : cp.rain_in_hr.toFixed(2)}</td>
-                  <td>{cp.snow_in_hr == null ? '–' : cp.snow_in_hr.toFixed(1)}</td>
+                  <td>{cp.rain_in_hr == null ? '-' : cp.rain_in_hr.toFixed(2)}</td>
+                  <td>{cp.snow_in_hr == null ? '-' : cp.snow_in_hr.toFixed(1)}</td>
                   <td>
                     <span className="pill" style={{ background: info.color }}>
                       {info.label}

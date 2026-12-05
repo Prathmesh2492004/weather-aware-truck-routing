@@ -19,7 +19,7 @@ A React + Django app that helps a truck driver pick the safest route between two
 ## How it works
 
 ### Routes
-[OSRM](https://project-osrm.org/) public server (free, no key). It usually returns 1–2 alternatives. When it returns fewer than 3, the backend asks for routes forced through a point to the left and right of the straight line (15% of the distance out, then 28%). It keeps a candidate only if it's at most 45% longer than the fastest route and at least 20% of it runs on different roads from the routes it already has. Dead-end spurs left by the via point are trimmed off.
+[OSRM](https://project-osrm.org/) public server (free, no key). It usually returns 1-2 alternatives. When it returns fewer than 3, the backend asks for routes forced through a point to the left and right of the straight line (15% of the distance out, then 28%). It keeps a candidate only if it's at most 45% longer than the fastest route and at least 20% of it runs on different roads from the routes it already has. Dead-end spurs left by the via point are trimmed off.
 
 ### Truck ETAs
 OSRM only has a car profile, so each road segment is slowed to at most **65 mph** (`TRUCK_MAX_MPH`). With **HOS breaks** on, the timeline adds a 30-minute break after 8 hours of driving and a 10-hour rest after 11 hours. Every checkpoint ETA comes from this timeline, so a checkpoint just after an overnight rest gets the next morning's forecast.
@@ -33,11 +33,11 @@ Points are snapped to a grid so overlapping routes share lookups. The grid is ~3
 
 | Condition | Low | Moderate | High | Severe | No Travel |
 |---|---|---|---|---|---|
-| Wind (mph) | < 25 | 25–34 | 35–44 | 45–54 | ≥ 55 |
-| Rain (in/hr) | < 0.10 | 0.10–0.25 | 0.25–0.50 | 0.50–1.00 | > 1.00 |
-| Snow (in/hr) | < 0.5 | 0.5–1.0 | 1.0–2.0 | 2.0–3.0 | > 3.0 |
+| Wind (mph) | < 25 | 25-34 | 35-44 | 45-54 | >= 55 |
+| Rain (in/hr) | < 0.10 | 0.10-0.25 | 0.25-0.50 | 0.50-1.00 | > 1.00 |
+| Snow (in/hr) | < 0.5 | 0.5-1.0 | 1.0-2.0 | 2.0-3.0 | > 3.0 |
 
-Load rules: ≥ 55 mph is No Travel for any load; 45–54 mph with > 30,000 lb is No Travel; 35–44 mph with > 40,000 lb is Severe. A checkpoint's level is the worst of wind, rain and snow. Code: [`risk.py`](backend/trips/services/risk.py).
+Load rules: >= 55 mph is No Travel for any load; 45-54 mph with > 30,000 lb is No Travel; 35-44 mph with > 40,000 lb is Severe. A checkpoint's level is the worst of wind, rain and snow. Code: [`risk.py`](backend/trips/services/risk.py).
 
 Decisions where the brief leaves room:
 - **Shared band edges** (e.g. rain 0.25 appears in both Moderate and High): the lower bound is inclusive, so 0.25 in/hr is High. The No Travel column says ">", so 1.00 in/hr of rain is still Severe and 3.0 in/hr of snow is still Severe.
@@ -49,13 +49,13 @@ Routes are sorted by:
 1. any No Travel miles (a route with none always beats a route with some),
 2. fewest Severe miles (No Travel miles count here too),
 3. fewest High miles,
-4. lowest average risk (mileage-weighted, Low = 0 … No Travel = 4),
+4. lowest average risk (mileage-weighted, Low = 0 ... No Travel = 4),
 5. shortest total travel time.
 
 Miles are compared to 0.1 mi and average risk to 2 decimals, so tiny differences don't decide anything. The reason shown is the first rule that separates the winner from the runner-up. Code: [`recommend.py`](backend/trips/services/recommend.py).
 
 ### Heatmap
-`/api/trips/heatmap/` builds a grid of up to 220 cells within 40 miles of the routes, laid out evenly in Web Mercator, and returns hourly risk, wind, rain and snow for hours 0–48. The frontend writes the grid into a tiny `<canvas>` (one pixel per cell) and stretches it over the map. The browser's bilinear scaling smooths it, and moving the slider only rewrites a few hundred pixels. Values are interpolated between hours, so the slider and the play button move smoothly instead of jumping an hour at a time.
+`/api/trips/heatmap/` builds a grid of up to 220 cells within 40 miles of the routes, laid out evenly in Web Mercator, and returns hourly risk, wind, rain and snow for hours 0-48. The frontend writes the grid into a tiny `<canvas>` (one pixel per cell) and stretches it over the map. The browser's bilinear scaling smooths it, and moving the slider only rewrites a few hundred pixels. Values are interpolated between hours, so the slider and the play button move smoothly instead of jumping an hour at a time.
 
 ## Project layout
 
@@ -129,10 +129,10 @@ Environment variables (all optional locally):
 | `TRUCK_MAX_MPH` | `65` | |
 | `WIND_BASIS` | `gust` | or `sustained` |
 | `OSRM_URL`, `OPEN_METEO_URL`, `PHOTON_URL` | public servers | point at self-hosted ones if needed |
-| `OPEN_METEO_API_KEY` | – | only for Open-Meteo's paid API |
+| `OPEN_METEO_API_KEY` | - | only for Open-Meteo's paid API |
 
 ## Limitations
 
 - The public OSRM server uses car routing. It doesn't know about truck restrictions such as low bridges, weight limits or hazmat routes. A truck profile (self-hosted OSRM/Valhalla or a commercial API) would only need a change in `routing.py`.
-- Free Open-Meteo allows 600 location lookups per minute and 10,000 per day. A typical plan plus heatmap uses 150–450 of them, and repeat lookups are cached for 30 minutes.
+- Free Open-Meteo allows 600 location lookups per minute and 10,000 per day. A typical plan plus heatmap uses 150-450 of them, and repeat lookups are cached for 30 minutes.
 - Forecasts are hourly. Conditions inside an hour, such as a passing squall line, are smoothed out.

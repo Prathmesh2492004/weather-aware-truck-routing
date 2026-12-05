@@ -102,7 +102,7 @@ export default function TripForm({ onSubmit, loading }) {
       </div>
 
       <button className="primary" type="submit" disabled={loading}>
-        {loading ? 'Checking routes and forecasts…' : 'Find safest route'}
+        {loading ? 'Checking routes and forecasts...' : 'Find safest route'}
       </button>
     </form>
   );

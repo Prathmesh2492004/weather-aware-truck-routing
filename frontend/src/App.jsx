@@ -130,7 +130,7 @@ export default function App() {
         {loading && (
           <div className="map-loading">
             <div className="spinner" />
-            Finding routes and checking forecasts at each checkpoint…
+            Finding routes and checking forecasts at each checkpoint...
           </div>
         )}
       </main>
